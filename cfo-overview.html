@@ -327,24 +327,21 @@ main{padding:24px;display:flex;flex-direction:column;gap:28px}
 @media (max-width:420px){.kpi-value{font-size:18px;line-height:24px}}
 @media print{.kpi-tip{display:none!important}}
 </style>
-<link rel="stylesheet" href="components/emagia-sidebar.css">
+<link rel="stylesheet" href="components/cfo-nav.css">
 <link rel="stylesheet" href="components/emagia-header.css">
-<link rel="stylesheet" href="components/emagia-app-launcher.css">
 <link rel="stylesheet" href="components/emagia-pickers.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to main content</a>
-<aside class="sidebar" id="sidebar" aria-label="Primary navigation" data-emagia-sidebar></aside>
-<script src="components/emagia-nav.config.js"></script>
-<script src="components/emagia-sidebar.js"></script>
+<div class="app-progress" id="appProgress" role="progressbar" aria-label="Preparing the overview"><span></span></div>
+<p class="sr-only" id="navStatus" role="status">Preparing the overview</p>
+<aside class="sidebar cnav" id="sidebar" aria-label="Primary navigation"></aside>
 <div class="sb-scrim" id="sbScrim" hidden></div>
 
 <div class="content" id="content">
   <header class="topbar" data-emagia-header data-page="overview"></header>
   <script src="components/emagia-header.config.js"></script>
   <script src="components/emagia-header.js"></script>
-  <script src="components/emagia-app-launcher.config.js"></script>
-  <script src="components/emagia-app-launcher.js"></script>
 
   <main id="main" tabindex="-1">
     <section class="welcome" id="welcome" aria-labelledby="wbGreet">
@@ -402,6 +399,8 @@ main{padding:24px;display:flex;flex-direction:column;gap:28px}
     </section>
   </main>
 </div>
+<nav class="ais" id="aiSuite" aria-labelledby="aisTitle"></nav>
+<div class="sb-scrim" id="aisScrim" hidden></div>
 <div class="toasts" id="toasts" aria-live="polite"></div>
 
 <script src="components/cfo-sample-data.js"></script>
@@ -569,5 +568,6 @@ var CFOOverview=(function(){
   return {renderAlerts:renderAlerts};
 })();
 </script>
+<script src="components/cfo-nav.js"></script>
 </body>
 </html>

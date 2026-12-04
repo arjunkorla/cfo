@@ -1,0 +1,147 @@
+/* ===== CFO navigation (shared by cfo-overview.html and cfo-workspace.html): contextual O2C navigation (left) +
+   AI Native Suite (right). Same design and behaviour as the reference cfo-workspace-navigation.html, plus top/bottom
+   scroll indicators. Loaded after the page <style>. Existing tokens only. The left panel reuses .sidebar (gradient, fixed,
+   off-canvas < 1024px via body.nav-open). Widths: --cnav-w (left panel), --sidebar-w (content offset), --ais-w (right
+   panel / main offset). Script: components/cfo-nav.js. ===== */
+body{--cnav-w:88px;--sidebar-w:88px;--ais-w:88px}
+body.cnav-rail{--cnav-w:64px;--sidebar-w:64px}
+body.ais-rail{--ais-w:64px}
+
+/* Left: contextual navigation. Stacked items (icon above a short label) in the existing 88px sidebar width; collapsed
+   = 64px icons only. Module header at the top (opens the module switcher), submenu scrolls (scrollbar hidden, scrolling
+   kept), collapse control + branding fixed at the bottom.
+   States (one timing, --fast): rest = 80% white · hover = white + 10% white tint + icon lifts 2px · active = 14% white
+   tint (a light blue on the brand gradient) + white 600 text + short white indicator bar (not colour alone). */
+.sidebar.cnav{width:var(--cnav-w);padding:12px 0;overflow:hidden;transition:transform var(--base),width var(--base)}
+.content{transition:padding-left var(--base)}
+.cnav-ctx{flex:none;display:flex;padding:0 6px 10px;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.2)}
+.cnav-modbtn{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;min-width:0;padding:8px 2px;border:0;border-radius:var(--r-control);background:transparent;color:#fff;transition:background-color var(--fast)}
+.cnav-modbtn:hover,.cnav-modbtn[aria-expanded="true"]{background:rgba(255,255,255,.1)}
+.cnav-mod-ic{display:grid;place-items:center;width:32px;height:32px;flex:none;color:#fff} /* no fill behind the module icon */
+.cnav-mod-name{display:flex;align-items:center;justify-content:center;gap:2px;max-width:100%;font-size:12px;line-height:16px;font-weight:700}
+.cnav-mod-name>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cnav-mod-name .ic{opacity:.75}
+.cnav-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:0 6px 8px;scrollbar-width:none;-ms-overflow-style:none}
+.cnav-scroll::-webkit-scrollbar{display:none}
+.cnav-group{display:block;height:1px;margin:8px 4px;overflow:hidden;font-size:1px;color:transparent;background:rgba(255,255,255,.2)} /* group name kept for screen readers; shown visibly in the switcher */
+.cnav-scroll>.cnav-group:first-child{height:0;margin:0}
+.cnav-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.cnav-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:56px;padding:8px 2px;border:0;border-radius:var(--r-control);background:transparent;color:rgba(255,255,255,.8);font-size:11px;line-height:14px;font-weight:500;text-align:center;text-decoration:none;transition:background-color var(--fast),color var(--fast)}
+.cnav-item:hover{background:rgba(255,255,255,.1);color:#fff}
+.cnav-item[aria-current]{background:rgba(255,255,255,.14);color:#fff;font-weight:600}
+.cnav-item[aria-current]:hover{background:rgba(255,255,255,.18)}
+.cnav-item[aria-current]::before,.ais-item[aria-current]::before{content:"";position:absolute;left:0;top:50%;width:3px;height:20px;margin-top:-10px;border-radius:0 3px 3px 0;background:#fff}
+.cnav-label{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;overflow:hidden;overflow-wrap:break-word}
+.cnav-bottom{flex:none;display:flex;flex-direction:column;align-items:center;gap:10px;margin:0 12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2)}
+.cnav-toggle{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;flex:none;padding:0;border:0;border-radius:var(--r-control);background:transparent;color:rgba(255,255,255,.8);transition:background-color var(--fast),color var(--fast)}
+.cnav-toggle:hover{background:rgba(255,255,255,.1);color:#fff}
+.cnav-toggle:focus-visible,.cnav-item:focus-visible,.cnav-modbtn:focus-visible{box-shadow:0 0 0 2px var(--primary-500),0 0 0 4px #fff}
+.cnav-foot img{display:block;opacity:.9;height:auto}
+body.cnav-rail .cnav-label,body.cnav-rail .cnav-mod-name,body.ais-rail .ais-label{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+body.cnav-rail .cnav-item{min-height:44px;padding:10px 0}
+body.cnav-rail .cnav-modbtn{padding:6px 0}
+body.cnav-rail .cnav-foot img{width:44px}
+
+/* Module switcher: compact popover next to the navigation (never a modal, no title). Current module = brand-coloured
+   icon/label, 600 weight and a check mark — no coloured fill. */
+.cnav-pop{position:fixed;z-index:45;width:272px;max-height:calc(100vh - 16px);overflow-y:auto;padding:4px 8px 8px;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-md);box-shadow:var(--shadow-float);scrollbar-width:thin;scrollbar-color:var(--gray-300) transparent}
+.cnav-pop-group{display:block;padding:8px 8px 4px;font-size:10px;line-height:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted)}
+.cnav-pop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.cnav-pop-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:60px;padding:8px 4px;border:0;border-radius:var(--r-control);background:transparent;color:var(--text-secondary);font-size:11px;line-height:14px;font-weight:500;text-align:center;transition:background-color var(--fast),color var(--fast)}
+.cnav-pop-item:hover{background:var(--surface-subtle-strong);color:var(--text-primary)}
+.cnav-pop-item:focus-visible{box-shadow:inset 0 0 0 2px var(--primary-500)}
+.cnav-pop-item[aria-checked="true"]{color:var(--primary-500);font-weight:600}
+.cnav-pop-check{position:absolute;top:4px;right:4px}
+.cnav-pop-item:not([aria-checked="true"]) .cnav-pop-check{display:none}
+
+/* Right: AI Native Suite — same stacked layout as the left navigation on a white surface (visually secondary).
+   Brand-coloured stroke icons; hover = subtle grey tint + icon lift; active = light brand tint + 600 text + indicator. */
+.ais{position:fixed;top:var(--topbar-h);right:0;bottom:0;z-index:15;width:var(--ais-w);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);overflow:hidden;transition:width var(--base)}
+.ais-head{flex:none;display:flex;justify-content:center;padding:10px 4px;border-bottom:1px solid var(--border)} /* title always visible, collapsed too */
+.ais-title{margin:0;font-size:10px;line-height:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);text-align:center}
+.ais-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:8px 6px;scrollbar-width:none;-ms-overflow-style:none} /* scrollbar hidden, scrolling kept (same as .cnav-scroll) */
+.ais-scroll::-webkit-scrollbar{display:none}
+.ais-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.ais-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:56px;padding:8px 2px;border:0;border-radius:var(--r-control);background:transparent;color:var(--text-secondary);font-size:11px;line-height:14px;font-weight:500;text-align:center;transition:background-color var(--fast),color var(--fast)}
+.ais-item>.ic{color:var(--primary-500)}
+.ais-item:hover{background:var(--surface-subtle);color:var(--text-primary)}
+.ais-item:focus-visible{box-shadow:inset 0 0 0 2px var(--primary-500)}
+.ais-item[aria-current="page"]{background:var(--primary-50);color:var(--primary-700);font-weight:600}
+.ais-item[aria-current="page"]::before{background:var(--primary-500)}
+.ais-label{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-width:100%;overflow:hidden;overflow-wrap:break-word}
+body.ais-rail .ais-item{width:40px;height:40px;min-height:40px;margin:0 auto;padding:0;border-radius:9999px}
+body.ais-rail .ais-item::before{display:none}
+.ais-bottom{flex:none;display:flex;justify-content:center;padding:8px 0;border-top:1px solid var(--border)} /* expand/collapse, fixed below the scrolling list */
+body.ais-locked .ais-bottom{display:none} /* 768–1279px: icon-only, no expand control (title stays) */
+/* Title doubles as the expand/collapse control where the bottom control exists; plain text where it doesn't */
+.ais-title-btn{display:block;width:100%;margin:0;padding:2px 0;border:0;border-radius:var(--r-xs);background:transparent;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:center;cursor:pointer;transition:color var(--fast)}
+.ais-title-btn:hover{color:var(--primary-500)}
+.ais-title-btn:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--primary-500)}
+.ais-title-btn:disabled{cursor:default;color:inherit}
+
+/* Hover icon motion: one small lift on every nav item (transform only, so labels never move); the collapse control
+   nudges in the direction it acts. Static under prefers-reduced-motion. */
+.cnav-item>.ic,.cnav-mod-ic,.cnav-pop-item>.ic,.cnav-toggle .ic{transition:transform var(--fast) ease-out}
+.cnav-item:hover>.ic,.cnav-modbtn:hover .cnav-mod-ic,.cnav-pop-item:hover>.ic{transform:translateY(-2px)}
+.cnav-toggle:hover .ic{transform:translateX(-2px)}
+body.cnav-rail .cnav-toggle:hover .ic{transform:translateX(2px)}
+@media (prefers-reduced-motion:reduce){
+  .cnav-item:hover>.ic,.cnav-modbtn:hover .cnav-mod-ic,.cnav-pop-item:hover>.ic,.cnav-toggle:hover .ic,body.cnav-rail .cnav-toggle:hover .ic{transform:none}
+}
+/* AI Native Suite hover (one timing, --fast): background tint + icon colour deepens (primary-500 → 700) + icon lifts 2px
+   and scales 8% (transform only: layout never moves). The bottom control nudges the way it acts. Static under reduced motion. */
+.ais-item>.ic{transition:transform var(--fast) ease-out,color var(--fast)}
+.ais-item:hover>.ic{color:var(--primary-700);transform:translateY(-2px) scale(1.08)}
+.ais-toggle .ic{transition:transform var(--fast) ease-out}
+.ais-toggle:hover .ic{transform:translateX(2px)}
+body.ais-rail .ais-toggle:hover .ic{transform:translateX(-2px)}
+@media (prefers-reduced-motion:reduce){.ais-item:hover>.ic,.ais-toggle:hover .ic,body.ais-rail .ais-toggle:hover .ic{transform:none}}
+#main,#destMain{margin-right:var(--ais-w);transition:margin-right var(--base)}
+.toasts{right:calc(var(--ais-w) + 24px)}
+@media (max-width:1023px){
+  body.ais-rail{--ais-w:56px}
+  body.ais-rail .ais-item{width:36px;height:36px;min-height:36px}
+}
+@media (min-width:768px){#aisBtn{display:none}}
+@media (max-width:767px){
+  body{--ais-w:0px}
+  .ais{display:none;top:0;z-index:30;width:88px;box-shadow:var(--shadow-lg)}
+  body.ais-open .ais{display:flex}
+}
+
+/* Scroll indicators: a subtle fade at the top and/or bottom edge of a navigation list while more items are hidden in
+   that direction (set by the script from the scroll position; alpha mask only, so no new colours). Decorative: the list
+   itself stays keyboard- and screen-reader-navigable. */
+.cnav-scroll.nav-more-up,.ais-scroll.nav-more-up{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24px);mask-image:linear-gradient(to bottom,transparent 0,#000 24px)}
+.cnav-scroll.nav-more-down,.ais-scroll.nav-more-down{-webkit-mask-image:linear-gradient(to top,transparent 0,#000 24px);mask-image:linear-gradient(to top,transparent 0,#000 24px)}
+.cnav-scroll.nav-more-up.nav-more-down,.ais-scroll.nav-more-up.nav-more-down{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 24px,#000 calc(100% - 24px),transparent 100%)}
+
+/* Shared tooltip for both icon rails */
+.nav-tip{position:fixed;z-index:40;transform:translateY(-50%);padding:4px 8px;border-radius:var(--r-xs);background:var(--text-primary);color:var(--text-inverse);font-size:12px;line-height:16px;font-weight:600;white-space:nowrap;box-shadow:var(--shadow-md);pointer-events:none}
+
+/* Loading: thin indeterminate bar while the page (or a linked page) is actually loading — never timed */
+.app-progress{position:fixed;top:0;left:0;right:0;z-index:70;height:3px;overflow:hidden;background:var(--primary-50)}
+.app-progress span{position:absolute;top:0;bottom:0;left:0;width:35%;background:var(--primary-500);animation:app-progress 1.1s ease-in-out infinite}
+@keyframes app-progress{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+
+/* Placeholder destination (pages and tools not built in this prototype). Own layout rules (same values as the
+   workspace's .state) so both pages render it identically. */
+#destMain{overflow:auto}
+.dest-card{flex:1;display:flex;align-items:center;justify-content:center;min-height:360px}
+.dest-state{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;max-width:600px;padding:56px 24px;text-align:center}
+.dest-state>p{margin:0;max-width:440px;color:var(--text-secondary)}
+.dest-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px}
+.dest-path{margin:4px 0 0;text-transform:uppercase;color:var(--text-muted)}
+.dest-title{margin:0;font-size:22px;line-height:28px;font-weight:600;color:var(--text-heading)}
+.dest-title:focus-visible{box-shadow:var(--ring);border-radius:var(--r-xs)}
+.dest-note{display:inline-flex;align-items:center;gap:6px;margin-top:4px!important;font-size:12px;line-height:16px;color:var(--text-muted)!important}
+
+/* Workspace page only — workspace width: when the side panels leave it too little room, the existing < 1280px Summary | Chart layout applies
+   (body.ws-narrow mirrors that media query; below 1280px the original rule already does this). */
+@media (min-width:1280px){
+  :where(body.ws-narrow) .ws{grid-template-columns:var(--left-w,280px) minmax(0,1fr)}
+  :where(body.ws-narrow) #rightPanel{display:none!important}
+  :where(body.ws-narrow) .center-tabs{display:flex}
+  :where(body.ws-narrow) #centerTitle{display:none}
+}
+@media print{.ais,.nav-tip,.app-progress,.cnav-pop{display:none!important}#main,#destMain{margin-right:0}}

@@ -355,24 +355,21 @@ dialog::backdrop{background:rgba(30,32,36,.5)}
   .ws,main{display:block;padding:0}
 }
 </style>
-<link rel="stylesheet" href="components/emagia-sidebar.css">
+<link rel="stylesheet" href="components/cfo-nav.css">
 <link rel="stylesheet" href="components/emagia-header.css">
-<link rel="stylesheet" href="components/emagia-app-launcher.css">
 <link rel="stylesheet" href="components/emagia-pickers.css">
 </head>
 <body>
 <a class="skip" href="#ws">Skip to workspace</a>
-<aside class="sidebar" id="sidebar" aria-label="Primary navigation" data-emagia-sidebar></aside>
-<script src="components/emagia-nav.config.js"></script>
-<script src="components/emagia-sidebar.js"></script>
+<div class="app-progress" id="appProgress" role="progressbar" aria-label="Preparing your workspace"><span></span></div>
+<p class="sr-only" id="navStatus" role="status">Preparing your workspace</p>
+<aside class="sidebar cnav" id="sidebar" aria-label="Primary navigation"></aside>
 <div class="sb-scrim" id="sbScrim" hidden></div>
 
 <div class="content" id="content">
   <header class="topbar" data-emagia-header data-page="workspace"></header>
   <script src="components/emagia-header.config.js"></script>
   <script src="components/emagia-header.js"></script>
-  <script src="components/emagia-app-launcher.config.js"></script>
-  <script src="components/emagia-app-launcher.js"></script>
   <script src="components/emagia-datepicker.js"></script>
 
   <main id="main">
@@ -541,6 +538,9 @@ dialog::backdrop{background:rgba(30,32,36,.5)}
     </div>
   </main>
 </div>
+
+<nav class="ais" id="aiSuite" aria-labelledby="aisTitle"></nav>
+<div class="sb-scrim" id="aisScrim" hidden></div>
 
 <dialog id="promptDlg" aria-labelledby="dlgTitle">
   <form method="dialog">
@@ -950,8 +950,13 @@ function toast(msg,tone){
 
   /* < 1280px: chart moves into a Summary | Chart tab */
   var mq=window.matchMedia('(max-width:1279px)');
+  /* The side navigation panels change the room left for the workspace, so the Summary | Chart layout also applies
+     when the workspace itself is narrower than WS_MIN (≈ the width it has at 1280px with both navigation rails). */
+  var WS_MIN=1160;
+  function isNarrow(){var w=$('ws').clientWidth;return mq.matches||(w>0?w<WS_MIN:st.narrow)}
+  if(window.ResizeObserver)new ResizeObserver(function(){if(isNarrow()!==st.narrow)applyNarrow()}).observe($('ws'));
   function applyNarrow(){
-    st.narrow=mq.matches;var cc=$('chartContent');
+    st.narrow=isNarrow();document.body.classList.toggle('ws-narrow',st.narrow);var cc=$('chartContent');
     if(st.narrow){$('chartPane').appendChild(cc);if(st.panels.focus==='right')setFocus('center')}
     else{$('rightBody').appendChild(cc);setCenterTab('summary')}
     setTimeout(drawChart,0);
@@ -970,7 +975,7 @@ function toast(msg,tone){
 
   /* Global keys */
   document.addEventListener('keydown',function(e){
-    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){if($('promptDlg').open)return;e.preventDefault();summarize();return}
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){if($('promptDlg').open||$('main').hidden)return;e.preventDefault();summarize();return}
     if(e.key==='Escape'){
       if($('promptDlg').open||document.fullscreenElement||document.body.classList.contains('nav-open'))return;
       if(!$('feedback').hidden){closeFeedback(true);return}
@@ -998,5 +1003,6 @@ function toast(msg,tone){
   }};
 })();
 </script>
+<script src="components/cfo-nav.js"></script>
 </body>
 </html>
