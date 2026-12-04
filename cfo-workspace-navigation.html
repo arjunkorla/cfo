@@ -415,7 +415,8 @@ body.cnav-rail .cnav-foot img{width:44px}
 .ais{position:fixed;top:var(--topbar-h);right:0;bottom:0;z-index:15;width:var(--ais-w);display:flex;flex-direction:column;background:var(--surface);border-left:1px solid var(--border);overflow:hidden;transition:width var(--base)}
 .ais-head{flex:none;display:flex;justify-content:center;padding:10px 4px;border-bottom:1px solid var(--border)} /* title always visible, collapsed too */
 .ais-title{margin:0;font-size:10px;line-height:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--text-muted);text-align:center}
-.ais-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:8px 6px;scrollbar-width:thin;scrollbar-color:var(--gray-300) transparent}
+.ais-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:8px 6px;scrollbar-width:none;-ms-overflow-style:none} /* scrollbar hidden, scrolling kept (same as .cnav-scroll) */
+.ais-scroll::-webkit-scrollbar{display:none}
 .ais-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 .ais-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;min-height:56px;padding:8px 2px;border:0;border-radius:var(--r-control);background:transparent;color:var(--text-secondary);font-size:11px;line-height:14px;font-weight:500;text-align:center;transition:background-color var(--fast),color var(--fast)}
 .ais-item>.ic{color:var(--primary-500)}
@@ -428,6 +429,11 @@ body.ais-rail .ais-item{width:40px;height:40px;min-height:40px;margin:0 auto;pad
 body.ais-rail .ais-item::before{display:none}
 .ais-bottom{flex:none;display:flex;justify-content:center;padding:8px 0;border-top:1px solid var(--border)} /* expand/collapse, fixed below the scrolling list */
 body.ais-locked .ais-bottom{display:none} /* 768–1279px: icon-only, no expand control (title stays) */
+/* Title doubles as the expand/collapse control where the bottom control exists; plain text where it doesn't */
+.ais-title-btn{display:block;width:100%;margin:0;padding:2px 0;border:0;border-radius:var(--r-xs);background:transparent;font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;text-align:center;cursor:pointer;transition:color var(--fast)}
+.ais-title-btn:hover{color:var(--primary-500)}
+.ais-title-btn:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--primary-500)}
+.ais-title-btn:disabled{cursor:default;color:inherit}
 
 /* Hover icon motion: one small lift on every nav item (transform only, so labels never move); the collapse control
    nudges in the direction it acts. Static under prefers-reduced-motion. */
@@ -1310,7 +1316,7 @@ function toast(msg,tone){
   window.addEventListener('resize',function(){if(window.innerWidth!==lastW){lastW=window.innerWidth;closePop(false)}});
 
   /* ---------- Right panel: AI Native Suite ---------- */
-  ais.innerHTML='<div class="ais-head"><h2 class="ais-title" id="aisTitle">AI Native Suite</h2></div>'+
+  ais.innerHTML='<div class="ais-head"><h2 class="ais-title" id="aisTitle"><button type="button" class="ais-title-btn" id="aisTitleBtn" aria-controls="aiSuite">AI Native Suite</button></h2></div>'+
     '<div class="ais-scroll"><ul class="ais-list">'+AI.map(function(a){
       return '<li><button type="button" class="ais-item" data-ai="'+a.id+'" data-tip="'+esc(a.label)+'">'+ic(a.icon,20)+
         (a.short?'<span class="ais-label" aria-hidden="true" data-short>'+esc(a.short)+'</span><span class="sr-only">'+esc(a.label)+'</span>':'<span class="ais-label">'+esc(a.label)+'</span>')+'</button></li>';
@@ -1337,6 +1343,10 @@ function toast(msg,tone){
     if(!mqTab.matches)setToggle(rt,'Close AI Native Suite','x',b.classList.contains('ais-open'),16);
     else setToggle(rt,aisCollapsed?'Expand AI Native Suite':'Collapse AI Native Suite',aisCollapsed?'chevrons-left':'chevrons-right',!aisCollapsed,18);
     aisBtn.setAttribute('aria-expanded',String(b.classList.contains('ais-open')));
+    var tb=$('aisTitleBtn'),can=mqWide.matches; // the title toggles only where the bottom expand/collapse control is available
+    tb.disabled=!can;
+    if(can){tb.setAttribute('aria-expanded',String(!aisCollapsed));tb.setAttribute('data-tip',rt.getAttribute('aria-label'))}
+    else{tb.removeAttribute('aria-expanded');tb.removeAttribute('data-tip')}
   }
   function layout(){
     var wide=mqWide.matches,desk=mqDesk.matches,tab=mqTab.matches;
@@ -1357,10 +1367,12 @@ function toast(msg,tone){
     if(!mqDesk.matches){var mb=$('menuBtn');closeDrawer();if(mb)mb.focus();return}
     collapsed=!collapsed;layout();showTip($('cnavToggle'));
   });
+  function toggleAis(src){aisCollapsed=!aisCollapsed;ssSet(SS_AI,aisCollapsed?'1':'0');layout();showTip(src)}
   $('aisToggle').addEventListener('click',function(){
     if(!mqTab.matches){setAisOpen(false,true);return}
-    aisCollapsed=!aisCollapsed;ssSet(SS_AI,aisCollapsed?'1':'0');layout();showTip($('aisToggle'));
+    toggleAis(this);
   });
+  $('aisTitleBtn').addEventListener('click',function(){if(mqWide.matches)toggleAis(this)});
   aisBtn.addEventListener('click',function(){setAisOpen(!b.classList.contains('ais-open'),false)});
   $('aisScrim').addEventListener('click',function(){setAisOpen(false,true)});
   if(window.MutationObserver)new MutationObserver(function(){
@@ -1377,12 +1389,12 @@ function toast(msg,tone){
     // shown for icon rails, shortened or clipped labels, and the module header / collapse control (they explain an action)
     var left=sb.contains(el),text=el.getAttribute('data-tip');if(!text)return;
     var l=el.querySelector('.cnav-label,.ais-label'),cut=l&&(l.hasAttribute('data-short')||l.scrollHeight>l.clientHeight+1);
-    if(!(b.classList.contains(left?'cnav-rail':'ais-rail')||cut||el.matches('.cnav-modbtn,.cnav-toggle,.ais-toggle')))return;
+    if(!(b.classList.contains(left?'cnav-rail':'ais-rail')||cut||el.matches('.cnav-modbtn,.cnav-toggle,.ais-toggle,.ais-title-btn')))return;
     var r=el.getBoundingClientRect();tip.textContent=text;tip.hidden=false;tip.style.top=(r.top+r.height/2)+'px';
     if(left){tip.style.left=(r.right+8)+'px';tip.style.right='auto'}else{tip.style.right=(document.documentElement.clientWidth-r.left+8)+'px';tip.style.left='auto'}
   }
   function hideTip(){tip.hidden=true}
-  var TIP='.cnav-item,.cnav-modbtn,.cnav-toggle,.ais-item,.ais-toggle';
+  var TIP='.cnav-item,.cnav-modbtn,.cnav-toggle,.ais-item,.ais-toggle,.ais-title-btn';
   [sb,ais].forEach(function(root){
     root.addEventListener('mouseover',function(e){var t=e.target.closest(TIP);if(t)showTip(t);else hideTip()});
     root.addEventListener('mouseleave',hideTip);
